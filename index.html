@@ -3,14 +3,88 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAPIX Hub</title>
 
-<title>SAPIX Hub 完成版</title>
-
-<script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+
+<style>
+body {
+    font-family: "Noto Sans JP", sans-serif;
+    background: #f7f9fc;
+    margin: 0;
+}
+
+.header {
+    background: white;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 15px 30px;
+    font-weight: bold;
+    font-size: 18px;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 20px;
+    border: 1px solid #e5e7eb;
+}
+
+.title {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+input, textarea, select {
+    width: 100%;
+    padding: 10px;
+    margin-top: 6px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    border: 1px solid #d1d5db;
+}
+
+button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    background: #2563eb;
+    color: white;
+    font-weight: bold;
+}
+
+button:hover {
+    background: #1e40af;
+}
+
+.secondary {
+    background: #e5e7eb;
+    color: black;
+}
+
+.status {
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    display: inline-block;
+}
+
+.UNSUBMITTED { background: #f3f4f6; }
+.PENDING { background: #fef3c7; }
+.REVIEWED { background: #dcfce7; }
+.RE_SUBMIT { background: #fee2e2; }
+</style>
+
 </head>
 
 <body>
@@ -118,86 +192,106 @@ alert("変更完了");
 
 if(!user){
 return(
-<div style={{padding:40}}>
+<>
+<div className="header">SAPIX Hub</div>
+<div className="container">
+<div className="card">
+<div className="title">ログイン</div>
 <form onSubmit={login}>
-<input name="id" placeholder="ID"/><br/>
-<input name="pass" type="password" placeholder="PASS"/><br/>
+<input name="id" placeholder="ログインID"/>
+<input name="pass" type="password" placeholder="パスワード"/>
 <button>ログイン</button>
 </form>
 </div>
+</div>
+</>
 );
 }
 
 if(user.role==="admin"){
 return(
-<div style={{padding:20}}>
+<>
+<div className="header">管理者ページ</div>
+<div className="container">
 
-<h2>管理者</h2>
-<button onClick={()=>setUser(null)}>ログアウト</button>
+<div className="card">
+<button onClick={()=>setUser(null)} className="secondary">ログアウト</button>
+</div>
 
-<h3>生徒追加</h3>
+<div className="card">
+<div className="title">生徒登録</div>
 <form onSubmit={addUser}>
-<input name="name" placeholder="名前"/><br/>
-<input name="loginId" placeholder="ID"/><br/>
-<button>追加</button>
+<input name="name" placeholder="氏名"/>
+<input name="loginId" placeholder="ログインID"/>
+<button>登録</button>
 </form>
+</div>
 
-<h3>課題配信</h3>
+<div className="card">
+<div className="title">課題配信</div>
 <form onSubmit={createAssignment}>
-<select name="students" multiple size="5">
+<select name="students" multiple>
 {users.filter(u=>u.role==="student").map(u=>
 <option key={u.id} value={u.id}>{u.name}</option>
 )}
-</select><br/>
+</select>
 
-<input name="title" placeholder="タイトル"/><br/>
-<input name="subject" placeholder="科目"/><br/>
-<input name="deadline" type="date"/><br/>
-<textarea name="desc" placeholder="内容"></textarea><br/>
+<input name="title" placeholder="タイトル"/>
+<input name="subject" placeholder="科目"/>
+<input name="deadline" type="date"/>
+<textarea name="desc" placeholder="課題内容"></textarea>
 
 <button>配信</button>
 </form>
+</div>
 
-<h3>課題一覧</h3>
+<div className="card">
+<div className="title">課題一覧</div>
 {assignments.map(a=>(
 <div key={a.id}>
-{a.title} / {a.status}
+<span className={"status "+a.status}>{a.status}</span>
+ {a.title}
 {a.status==="PENDING"&&(
 <>
-<button onClick={()=>grade(a.id,"REVIEWED")}>OK</button>
+<button onClick={()=>grade(a.id,"REVIEWED")}>完了</button>
 <button onClick={()=>grade(a.id,"RE_SUBMIT")}>再提出</button>
 </>
 )}
 </div>
 ))}
+</div>
 
 </div>
+</>
 );
 }
 
 return(
-<div style={{padding:20}}>
+<>
+<div className="header">生徒ページ</div>
+<div className="container">
 
-<h2>生徒</h2>
-<button onClick={changePass}>パス変更</button>
-<button onClick={()=>setUser(null)}>ログアウト</button>
+<div className="card">
+<button onClick={changePass}>パスワード変更</button>
+<button onClick={()=>setUser(null)} className="secondary">ログアウト</button>
+</div>
 
 {assignments.filter(a=>a.student_id===user.id).map(a=>(
-<div key={a.id}>
-<h3>{a.title}</h3>
+<div key={a.id} className="card">
+<div className="title">{a.title}</div>
+<span className={"status "+a.status}>{a.status}</span>
 <p>{a.description}</p>
 
-<textarea id={"t"+a.id}></textarea><br/>
+<textarea id={"t"+a.id}></textarea>
 
 <button onClick={()=>{
 submit(a.id,document.getElementById("t"+a.id).value)
 }}>提出</button>
-
-<p>{a.status}</p>
 </div>
 ))}
 
 </div>
+</>
 );
 }
 
