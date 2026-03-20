@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>SAPIX Hub 完成版</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const supabaseClient = supabase.createClient(
+"https://evrlhlubreojlhuxoneh.supabase.co",
+"sb_publishable_SYx9psLpvbz_Kg4r6sJGiQ_Rb_421KP"
+);
+
+function App(){
+
+const [user,setUser]=useState(null);
+const [users,setUsers]=useState([]);
+const [assignments,setAssignments]=useState([]);
+
+useEffect(()=>{load();},[]);
+
+const load=async()=>{
+const {data:u}=await supabaseClient.from("users").select("*");
+const {data:a}=await supabaseClient.from("assignments").select("*");
+setUsers(u||[]);
+setAssignments(a||[]);
+};
+
+const login=async(e)=>{
+e.preventDefault();
+const id=e.target.id.value;
+const pass=e.target.pass.value;
+
+const {data}=await supabaseClient
+.from("users")
+.select("*")
+.eq("login_id",id)
+.eq("password",pass)
+.single();
+
+if(data)setUser(data);
+else alert("ログイン失敗");
+};
+
+const addUser=async(e)=>{
+e.preventDefault();
+const pass=Math.random().toString(36).slice(-8);
+
+await supabaseClient.from("users").insert([{
+name:e.target.name.value,
+login_id:e.target.loginId.value,
+password:pass,
+role:"student"
+}]);
+
+alert("初期パスワード："+pass);
+load();
+};
+
+const createAssignment=async(e)=>{
+e.preventDefault();
+
+const ids=Array.from(e.target.students.selectedOptions).map(o=>o.value);
+
+const base={
+title:e.target.title.value,
+subject:e.target.subject.value,
+deadline:e.target.deadline.value,
+description:e.target.desc.value,
+status:"UNSUBMITTED"
+};
+
+const data=ids.map(id=>({...base,student_id:id}));
+
+await supabaseClient.from("assignments").insert(data);
+
+alert("配信完了");
+load();
+};
+
+const submit=async(id,text)=>{
+await supabaseClient.from("assignments")
+.update({submission:text,status:"PENDING"})
+.eq("id",id);
+load();
+};
+
+const grade=async(id,status)=>{
+await supabaseClient.from("assignments")
+.update({status})
+.eq("id",id);
+load();
+};
+
+const changePass=async()=>{
+const p=prompt("新パスワード");
+if(!p)return;
+
+await supabaseClient.from("users")
+.update({password:p})
+.eq("id",user.id);
+
+alert("変更完了");
+};
+
+if(!user){
+return(
+<div style={{padding:40}}>
+<form onSubmit={login}>
+<input name="id" placeholder="ID"/><br/>
+<input name="pass" type="password" placeholder="PASS"/><br/>
+<button>ログイン</button>
+</form>
+</div>
+);
+}
+
+if(user.role==="admin"){
+return(
+<div style={{padding:20}}>
+
+<h2>管理者</h2>
+<button onClick={()=>setUser(null)}>ログアウト</button>
+
+<h3>生徒追加</h3>
+<form onSubmit={addUser}>
+<input name="name" placeholder="名前"/><br/>
+<input name="loginId" placeholder="ID"/><br/>
+<button>追加</button>
+</form>
+
+<h3>課題配信</h3>
+<form onSubmit={createAssignment}>
+<select name="students" multiple size="5">
+{users.filter(u=>u.role==="student").map(u=>
+<option key={u.id} value={u.id}>{u.name}</option>
+)}
+</select><br/>
+
+<input name="title" placeholder="タイトル"/><br/>
+<input name="subject" placeholder="科目"/><br/>
+<input name="deadline" type="date"/><br/>
+<textarea name="desc" placeholder="内容"></textarea><br/>
+
+<button>配信</button>
+</form>
+
+<h3>課題一覧</h3>
+{assignments.map(a=>(
+<div key={a.id}>
+{a.title} / {a.status}
+{a.status==="PENDING"&&(
+<>
+<button onClick={()=>grade(a.id,"REVIEWED")}>OK</button>
+<button onClick={()=>grade(a.id,"RE_SUBMIT")}>再提出</button>
+</>
+)}
+</div>
+))}
+
+</div>
+);
+}
+
+return(
+<div style={{padding:20}}>
+
+<h2>生徒</h2>
+<button onClick={changePass}>パス変更</button>
+<button onClick={()=>setUser(null)}>ログアウト</button>
+
+{assignments.filter(a=>a.student_id===user.id).map(a=>(
+<div key={a.id}>
+<h3>{a.title}</h3>
+<p>{a.description}</p>
+
+<textarea id={"t"+a.id}></textarea><br/>
+
+<button onClick={()=>{
+submit(a.id,document.getElementById("t"+a.id).value)
+}}>提出</button>
+
+<p>{a.status}</p>
+</div>
+))}
+
+</div>
+);
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
